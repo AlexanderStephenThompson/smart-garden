@@ -1,0 +1,8 @@
+timestamp_utc,plant_id,sensor_id,raw_value,unit
+2026-06-01T09:00:00Z,pot-01,probe-01,2410,raw_count
+2026-06-01T09:10:00Z,pot-01,probe-01,1780,raw_count
+2026-06-01T09:10:00Z,pot-01,probe-01,1795,raw_count
+2026-06-01T09:20:00Z,pot-01,probe-01,,raw_count
+2026-06-01T09:25:00Z,pot-01,probe-01,0,raw_count
+not-a-timestamp,pot-01,probe-01,1810,raw_count
+2026-06-01T09:30:00Z,pot-01,probe-01,1810,raw_count

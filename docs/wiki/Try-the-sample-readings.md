@@ -21,4 +21,6 @@ Compare the first two readings. The count fell by **630** after watering. That t
 - Keep the gap at 09:20 visible. A recorded zero is a different case: keep the value and check whether the sensor supports it.
 - If the 09:10 record arrives twice, flag the repeated plant, sensor and time. Do not quietly average conflicting values.
 
+For machine-readable CSV fixtures covering valid zero, missing value, malformed timestamp, and duplicate records, see [the shared example files](../examples/README.md).
+
 [Help define the example format](https://github.com/AlexanderStephenThompson/smart-garden/issues/2) | [Field guide](Home.md)
