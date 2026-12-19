@@ -1,0 +1,25 @@
+# Local credentials
+.env
+.env.*
+!.env.example
+secrets.h
+*.secret
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node.js
+node_modules/
+
+# Firmware builds
+.pio/
+build/
