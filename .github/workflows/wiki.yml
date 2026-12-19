@@ -1,0 +1,103 @@
+name: Publish field guide
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/wiki/**'
+      - '.github/workflows/wiki.yml'
+  gollum:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-garden-wiki
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Build wiki pages
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'gollum' ||
+       (github.event.pages[0].action == 'created' && github.event.pages[0].page_name == 'Home'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      initialized: ${{ steps.wiki.outputs.initialized }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Convert local page links to GitHub Wiki URLs
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = 'docs/wiki';
+          const pages = fs.readdirSync(source).filter(name => name.endsWith('.md'));
+          const wiki = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/wiki`;
+          if (!pages.includes('Home.md')) throw new Error('Missing Home.md');
+          fs.mkdirSync('published');
+          for (const page of pages) {
+            const text = fs.readFileSync(`${source}/${page}`, 'utf8');
+            if (!text.trim()) throw new Error(`Empty page: ${page}`);
+            const rendered = text.replace(/\]\(([\w-]+)\.md(#[^)]*)?\)/g, (_, title, anchor = '') => {
+              if (!pages.includes(`${title}.md`)) throw new Error(`${page}: missing ${title}.md`);
+              return `](${wiki}/${title}${anchor})`;
+            });
+            fs.writeFileSync(`published/${page}`, rendered);
+            console.log(`Built ${page}`);
+          }
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: field-guide
+          path: published/*.md
+          retention-days: 14
+          if-no-files-found: error
+      - name: Check for the first wiki page
+        id: wiki
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          if git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.wiki.git" HEAD; then
+            echo 'initialized=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::warning::Wiki unavailable. Pages built but not published. Check wiki access and save the first Home page on GitHub.'
+            echo "Not published. Check [Wiki]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki) and create Home if needed. The field-guide artifact contains the prepared pages." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish:
+    name: Update GitHub Wiki
+    needs: prepare
+    if: needs.prepare.outputs.initialized == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: field-guide
+          path: published
+          digest-mismatch: error
+      - name: Publish only the managed pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.wiki.git" wiki
+          cp published/*.md wiki/
+          cd wiki
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for page in ../published/*.md; do
+            git add -- "${page##*/}"
+          done
+          if git diff --cached --quiet; then
+            echo 'The wiki already matches the guide.'
+            exit 0
+          fi
+          git commit -m "Publish field guide from $GITHUB_SHA" -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'
+          git -c credential.helper='!gh auth git-credential' push origin HEAD
