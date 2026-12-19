@@ -2,7 +2,9 @@
 
 Smart Garden is an open project to monitor growing conditions, automate watering, and learn what helps plants thrive.
 
-**Status:** Early planning.
+**Status:** Planning the first moisture trial. No hardware is required to [try the sample readings](docs/wiki/Try-the-sample-readings.md).
+
+[Field guide](docs/wiki/Home.md) | [Work board](https://github.com/users/AlexanderStephenThompson/projects/6) | [Milestones](https://github.com/AlexanderStephenThompson/smart-garden/milestones) | [GitHub Actions](https://github.com/AlexanderStephenThompson/smart-garden/actions)
 
 ## Goals
 
